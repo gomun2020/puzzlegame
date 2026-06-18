@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>벚꽃 성운 : Cherry Blossom Nebula</title>
+    <!-- 구글 폰트: Gowun Dodum (한글 귀여운 폰트) & Outfit (영문 모던 폰트) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- 9:16 모바일 비율 강제 컨테이너 -->
+    <div id="game-container">
+        
+        <!-- 실시간 벚꽃잎 흩날리는 배경 레이어 -->
+        <div class="background-sky">
+            <div class="lake-reflection"></div>
+            <div id="sakura-bg-container"></div>
+        </div>
+
+        <!-- 1. 메인 로비 화면 -->
+        <div id="lobby-screen" class="screen active">
+            <div class="lobby-header">
+                <div class="lobby-sub">벚꽃과 함께하는 천문학 탐사</div>
+                <h1 class="lobby-title">벚꽃 성운</h1>
+                <div class="lobby-title-eng">Cherry Blossom Nebula</div>
+            </div>
+            
+            <div class="lobby-menu">
+                <button id="btn-explorer" class="btn btn-primary">
+                    <span class="btn-icon">🔭</span>
+                    <div class="btn-text">
+                        <span class="btn-title">학습 모드 (탐사)</span>
+                        <span class="btn-desc">구름을 걷어내며 천체 발견하기</span>
+                    </div>
+                </button>
+                
+                <button id="btn-rush" class="btn btn-secondary">
+                    <span class="btn-icon">☄️</span>
+                    <div class="btn-text">
+                        <span class="btn-title">자유 모드 (러시)</span>
+                        <span class="btn-desc">60초 동안 스피디하게 매칭하기 <span id="lobby-heart-status" style="font-weight: 800; color: var(--color-pink-dark); margin-left: 6px;">❤️ 5/5</span></span>
+                    </div>
+                </button>
+                
+                <button id="btn-encyclopedia" class="btn btn-info">
+                    <span class="btn-icon">📖</span>
+                    <span class="btn-title-single">천체 도감</span>
+                </button>
+            </div>
+
+            <div class="lobby-footer">
+                © 2026 Cosmic Cherry Blossom. All Rights Reserved.
+            </div>
+        </div>
+
+        <!-- 2. 게임 플레이 화면 -->
+        <div id="game-screen" class="screen">
+            <!-- 게임 중 상단 UI 오버레이 -->
+            <div id="game-ui-header">
+                <button id="btn-back-lobby" class="btn-circle">🏠</button>
+                <div class="ui-status">
+                    <div id="mode-badge" class="badge">학습 모드</div>
+                    <div class="ui-score-container">
+                        <span class="ui-label">SCORE</span>
+                        <span id="ui-score-val">0</span>
+                    </div>
+                </div>
+                <!-- 진행바 또는 타이머 -->
+                <div class="progress-bar-container">
+                    <div id="progress-bar-fill"></div>
+                    <span id="progress-text">안개 제거: 0%</span>
+                </div>
+            </div>
+
+            <!-- Canvas 렌더링 컨테이너 -->
+            <div id="canvas-container">
+                <canvas id="game-canvas"></canvas>
+            </div>
+
+            <!-- 우주 특수 아이템 컨테이너 (자유 모드 플레이 중에 뜸) -->
+            <div id="game-items-container" class="hidden">
+                <button id="btn-item-blackhole" class="btn-item">
+                    <span class="item-icon">🌀</span>
+                    <span class="item-label">블랙홀</span>
+                </button>
+                <button id="btn-item-probe" class="btn-item">
+                    <span class="item-icon">🚀</span>
+                    <span class="item-label">탐사선</span>
+                </button>
+            </div>
+
+            <!-- 피버 타임 안내 문구 -->
+            <div id="fever-overlay" class="hidden">FEVER TIME!</div>
+            
+            <!-- 보드 셔플 안내 문구 -->
+            <div id="shuffle-overlay" class="hidden">성간 재정렬 중... 🌀</div>
+            
+            <!-- 인게임 토스트 알림 오버레이 -->
+            <div id="toast-overlay" class="hidden">알림 내용</div>
+        </div>
+
+        <!-- 3. 도감 모달 (Encyclopedia Modal) -->
+        <div id="encyclopedia-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>🌌 천체 도감</h2>
+                    <button id="btn-close-encyclopedia" class="btn-close">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="encyclopedia-progress">
+                        <span>도감 달성도 : </span>
+                        <span id="encyclopedia-percent">0%</span>
+                        <div class="encyclopedia-bar">
+                            <div id="encyclopedia-bar-fill" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div id="encyclopedia-grid" class="encyclopedia-grid">
+                        <!-- JS에서 카드가 동적으로 주입됩니다 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. 상세 정보 팝업 (Detail Dialog) -->
+        <div id="detail-modal" class="modal">
+            <div class="modal-content detail-content" style="background: rgba(40, 30, 35, 0.92); border: 1px solid rgba(255, 183, 197, 0.35); color: #fff;">
+                <div class="detail-header-color" id="detail-theme-color"></div>
+                <div class="detail-body" style="padding: 20px 20px 16px 20px;">
+                    <!-- 고화질 실사 이미지 카드 슬롯 -->
+                    <div id="detail-image-card" style="width: 100%; aspect-ratio: 4/3; border-radius: 16px; background-size: cover; background-position: center; box-shadow: 0 8px 24px rgba(0,0,0,0.4); margin-bottom: 16px;"></div>
+                    
+                    <h3 id="detail-title" style="color: #fff; margin-bottom: 4px;">천체 이름</h3>
+                    <div id="detail-category" class="detail-badge" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: var(--color-pink-primary); margin-bottom: 0;">성운</div>
+                </div>
+                <div class="detail-footer">
+                    <button id="btn-close-detail" class="btn btn-close-modal">탐사 계속하기</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. 학습 서브 모드 선택 모달 -->
+        <div id="explorer-submode-modal" class="modal">
+            <div class="modal-content detail-content">
+                <div class="detail-header-color" style="background-color: var(--color-pink-primary); height: 8px; width: 100%;"></div>
+                <div class="detail-body">
+                    <div class="detail-icon-wrapper" style="box-shadow: 0 6px 20px rgba(255, 183, 197, 0.25);">🔭</div>
+                    <h3>학습 모드 선택</h3>
+                    <p class="detail-desc" style="margin-bottom: 16px;">어떤 방식으로 천문학을 탐사할지 선택하세요.</p>
+                    
+                    <div class="submode-row" style="display: flex; gap: 8px; width: 100%; margin-bottom: 10px; align-items: center;">
+                        <button id="btn-submode-library" class="btn btn-primary" style="flex: 1;">
+                            <span class="btn-icon">📖</span>
+                            <div class="btn-text">
+                                <span class="btn-title" style="font-size: 15px; font-weight:800; color:var(--color-text-main);">도감 탐사</span>
+                                <span class="btn-desc" style="font-size: 10px; color:var(--color-text-sub);">도감 수집 힐링 탐사</span>
+                            </div>
+                        </button>
+                        <button id="btn-library-help" class="btn-circle" style="width: 44px; height: 44px; flex-shrink: 0; font-size: 16px;">❓</button>
+                    </div>
+                    
+                    <div class="submode-row" style="display: flex; gap: 8px; width: 100%; margin-bottom: 16px; align-items: center;">
+                        <button id="btn-submode-play" class="btn btn-secondary" style="flex: 1;">
+                            <span class="btn-icon">⏱️</span>
+                            <div class="btn-text">
+                                <span class="btn-title" style="font-size: 15px; font-weight:800; color:var(--color-text-main);">놀이 탐사</span>
+                                <span class="btn-desc" style="font-size: 10px; color:var(--color-text-sub);">하강 스크롤 디펜스 퍼즐</span>
+                            </div>
+                        </button>
+                        <button id="btn-play-help" class="btn-circle" style="width: 44px; height: 44px; flex-shrink: 0; font-size: 16px;">❓</button>
+                    </div>
+                </div>
+                <div class="detail-footer" style="padding-top: 10px;">
+                    <button id="btn-close-submode" class="btn" style="justify-content: center; background: none; border: 1px solid var(--color-white-glass-border); box-shadow: none; font-weight:800;">취소</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. 자유 모드 시작 전 가이드 및 시작 모달 -->
+        <div id="rush-guide-modal" class="modal">
+            <div class="modal-content detail-content">
+                <div class="detail-header-color" style="background-color: var(--color-blue-pastel); height: 8px; width: 100%;"></div>
+                <div class="detail-body">
+                    <div class="detail-icon-wrapper" style="box-shadow: 0 6px 20px rgba(174, 198, 207, 0.25); background-color: #F4F8FA;">☄️</div>
+                    <h3 style="margin-bottom: 6px;">자유 모드 (러시)</h3>
+                    
+                    <!-- 하트 개수 & 타이머 표시 -->
+                    <div class="guide-heart-bar" style="display: flex; gap: 8px; align-items: center; background: rgba(255,183,197,0.15); padding: 8px 16px; border-radius: 12px; margin-bottom: 16px; font-size: 13px; font-weight: 800; color: var(--color-text-main); width: 100%;">
+                        <span id="guide-heart-status">❤️ 5/5</span>
+                        <span id="guide-heart-timer" style="font-size: 11px; color: var(--color-text-sub); font-weight: normal; margin-left: auto;">충전 완료</span>
+                    </div>
+
+                    <div class="detail-desc" style="text-align: left; font-size: 12px; line-height: 1.6; color: var(--color-text-sub); margin-bottom: 16px; width: 100%;">
+                        <p style="margin-bottom: 6px;">✨ <b>게임 규칙:</b></p>
+                        <p style="margin-bottom: 4px;">• 60초 안에 최대한 많은 천체를 제거해 점수를 내세요.</p>
+                        <p style="margin-bottom: 4px;">• 같은 종류의 천체를 <b>3개 이상</b> 드래그하여 연결하세요.</p>
+                        <p style="margin-bottom: 4px;">• 7콤보 성공 시 8초간 <b>피버 타임</b>! 주변 타일도 함께 폭발합니다.</p>
+                        <p style="margin-bottom: 4px;">• <b>블랙홀(🌀) [게임당 1회]:</b> 판이 막힐 때 보드 중앙 3x3 영역의 천체들을 무작위 재배치하여 돌파구를 만듭니다.</p>
+                        <p style="margin-bottom: 4px;">• <b>탐사선(🚀) [게임당 1회]:</b> 현재 보드에서 가장 지분이 높은 천체를 전부 추적해 긴 체인으로 자동 폭발시킵니다.</p>
+                        <p style="margin-bottom: 4px;">• 3개 연결이 없으면 보드가 자동으로 재정렬(성간 재정렬)됩니다.</p>
+                    </div>
+                </div>
+                <div class="detail-footer" style="display: flex; gap: 8px; flex-direction: column;">
+                    <button id="btn-start-rush" class="btn btn-primary btn-close-modal" style="background-color: var(--color-blue-pastel) !important; box-shadow: 0 6px 20px rgba(174, 198, 207, 0.3) !important;">게임 시작 (❤️ 1개 소모)</button>
+                    <button id="btn-close-rush-guide" class="btn" style="justify-content: center; background: none; border: 1px solid var(--color-white-glass-border); box-shadow: none; font-weight:800; padding: 12px 24px;">취소</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 7. 공용 도움말 모달 (Help Modal) -->
+        <div id="help-modal" class="modal">
+            <div class="modal-content detail-content">
+                <div class="detail-header-color" style="background-color: var(--color-pink-primary); height: 8px; width: 100%;" id="help-theme-color"></div>
+                <div class="detail-body">
+                    <div class="detail-icon-wrapper" id="help-icon">📖</div>
+                    <h3 id="help-title">도움말 제목</h3>
+                    <p id="help-desc" class="detail-desc" style="text-align: left; font-size: 12px; line-height: 1.6; margin-top: 12px; color: var(--color-text-sub); width: 100%;">도움말 상세 설명 내용</p>
+                </div>
+                <div class="detail-footer">
+                    <button id="btn-close-help" class="btn btn-close-modal">확인</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 8. 게임 결과 모달 (Result Modal) -->
+        <div id="result-modal" class="modal">
+            <div class="modal-content detail-content" style="background: rgba(40, 30, 35, 0.88); border: 1px solid rgba(255, 183, 197, 0.35); color: #fff;">
+                <div class="detail-header-color" style="background-color: var(--color-pink-primary); height: 8px; width: 100%;"></div>
+                <div class="detail-body">
+                    <div class="detail-icon-wrapper" style="background: rgba(255, 183, 197, 0.12); box-shadow: 0 6px 20px rgba(255, 183, 197, 0.35);">☄️</div>
+                    <h3 style="color: #fff; margin-bottom: 4px;">탐사 종료</h3>
+                    <span id="result-mode-badge" class="badge" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: var(--color-pink-primary); margin-bottom: 20px;">자유 모드</span>
+                    
+                    <div class="result-score-box" style="text-align: center; margin-bottom: 24px;">
+                        <span style="font-size: 11px; color: #FFB7C5; font-family: 'Outfit'; font-weight: 800; letter-spacing: 2px;">FINAL SCORE</span>
+                        <div id="result-score-val" class="neon-gold-text" style="font-family: 'Outfit'; font-size: 42px; font-weight: 800; color: #FFD700; text-shadow: 0 0 10px rgba(255, 215, 0, 0.6), 0 0 20px rgba(255, 215, 0, 0.3); margin-top: 4px;">0</div>
+                    </div>
+                    
+                    <!-- 하트 개수 & 타이머 표시 (다시하기용) -->
+                    <div class="result-heart-bar" style="display: flex; gap: 8px; align-items: center; background: rgba(255,255,255,0.08); padding: 8px 16px; border-radius: 12px; margin-bottom: 16px; font-size: 13px; font-weight: 800; width: 100%; box-sizing: border-box;">
+                        <span id="result-heart-status" style="color: #fff;">❤️ 5/5</span>
+                        <span id="result-heart-timer" style="font-size: 11px; color: rgba(255,255,255,0.6); font-weight: normal; margin-left: auto;">충전 완료</span>
+                    </div>
+                </div>
+                <div class="detail-footer" style="display: flex; gap: 8px; flex-direction: column; width: 100%; box-sizing: border-box;">
+                    <button id="btn-result-retry" class="btn btn-primary" style="background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 183, 197, 0.6) 100%); color: var(--color-text-main); font-weight: 800; border: none; width: 100%; justify-content: center; box-sizing: border-box;">다시 하기</button>
+                    <button id="btn-result-lobby" class="btn" style="background: none; border: 1px solid rgba(255, 255, 255, 0.2); color: #fff; font-weight: 800; width: 100%; justify-content: center; box-sizing: border-box; box-shadow: none;">로비로 가기</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 게임 구동 스크립트 로드 -->
+    <script src="game.js"></script>
+</body>
+</html>
